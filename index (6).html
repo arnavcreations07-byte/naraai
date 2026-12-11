@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f8fc" />
+  <title>NaraAI — Your AI Assistant</title>
+  <style>
+    :root {
+      --bg:#f7f8fc; --panel:#fff; --panel-2:#f3f5fa; --text:#202435;
+      --muted:#81889b; --line:#e9ebf2; --accent:#6558e8; --accent-2:#8175f2;
+      --accent-soft:#efedff; --shadow:0 12px 36px rgba(34,39,68,.07);
+      --user:#efedff; --green:#1a9b72;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{height:100dvh;display:grid;grid-template-columns:270px 1fr;overflow:hidden}
+    .sidebar{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 16px;min-width:0}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 9px 25px}
+    .logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#7468f0,#4d42c9);display:grid;place-items:center;color:white;font-weight:800;font-size:19px;box-shadow:0 7px 16px #6558e844}
+    .brand-name{font-weight:800;font-size:19px;letter-spacing:-.5px}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+    .new-chat{border:0;background:var(--accent);color:#fff;padding:12px 14px;border-radius:12px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 7px 15px #6558e82b}
+    .new-chat:hover{background:#5549d7;transform:translateY(-1px)}
+    .side-label{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#a0a5b4;margin:25px 10px 10px}
+    .history{display:flex;flex-direction:column;gap:4px;overflow:auto}
+    .history-item{padding:10px 11px;border-radius:9px;color:#666d80;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+    .history-item.active,.history-item:hover{background:var(--panel-2);color:var(--text)}
+    .sidebar-bottom{margin-top:auto}
+    .profile{border-top:1px solid var(--line);padding:17px 7px 0;display:flex;align-items:center;gap:10px}
+    .avatar{width:34px;height:34px;border-radius:50%;background:#e9e6ff;color:#5d51d5;display:grid;place-items:center;font-weight:800;font-size:12px}
+    .profile-name{font-size:13px;font-weight:700}.profile-plan{font-size:11px;color:var(--muted);margin-top:2px}
+    .main{min-width:0;display:flex;flex-direction:column;position:relative}
+    .topbar{height:72px;border-bottom:1px solid var(--line);background:#ffffffd9;backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:space-between;padding:0 30px;z-index:2}
+    .top-left{display:flex;align-items:center;gap:12px}.mobile-menu{display:none;border:0;background:none;font-size:21px;color:var(--text)}
+    .page-title{font-weight:750;font-size:15px}.status{font-size:11px;color:var(--green);display:flex;align-items:center;gap:6px;margin-top:3px}
+    .dot{width:6px;height:6px;border-radius:50%;background:#23b887}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .model-select{border:1px solid var(--line);background:#fff;color:#454b5e;border-radius:10px;padding:9px 12px;font-size:12px;outline:none}
+    .icon-btn{height:36px;width:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#6c7284;display:grid;place-items:center}
+    .chat-scroll{flex:1;overflow:auto;padding:38px 22px 25px}
+    .chat-wrap{max-width:820px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+    .welcome{text-align:center;margin:auto auto 28px;max-width:620px}
+    .welcome-mark{width:62px;height:62px;border-radius:21px;margin:0 auto 19px;background:linear-gradient(135deg,#766bf1,#5145cf);display:grid;place-items:center;color:white;font-size:29px;box-shadow:0 12px 28px #6558e82e}
+    .welcome h1{font-size:30px;letter-spacing:-1.1px;margin:0 0 10px;font-weight:800}
+    .welcome p{font-size:14px;line-height:1.7;color:var(--muted);margin:0}
+    .suggestions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:25px;text-align:left}
+    .suggestion{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;display:flex;gap:11px;align-items:flex-start;color:#555d72;font-size:12px;line-height:1.5;transition:.18s}
+    .suggestion:hover{border-color:#c9c4ff;background:#fbfaff;transform:translateY(-2px)}
+    .suggestion-icon{width:29px;height:29px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none;font-size:15px}
+    .suggestion b{display:block;color:#30364a;font-size:12px;margin-bottom:3px}
+    .messages{display:flex;flex-direction:column;gap:22px;padding-bottom:20px}
+    .message{display:flex;gap:12px;align-items:flex-start;animation:appear .2s ease}
+    @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+    .message.user{flex-direction:row-reverse}
+    .message-avatar{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:800}
+    .message.assistant .message-avatar{background:linear-gradient(135deg,#766bf1,#5145cf);color:#fff}
+    .message.user .message-avatar{background:#e8eaf1;color:#596176}
+    .bubble{max-width:min(690px,88%);font-size:14px;line-height:1.75;color:#3e4559;padding:11px 15px;border-radius:15px;background:#fff;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+    .message.user .bubble{background:var(--user);border-color:#e4e0ff;color:#353052}
+    .typing{display:inline-flex;gap:4px;padding:5px 2px}.typing i{width:6px;height:6px;border-radius:50%;background:#9991e9;animation:pulse .8s infinite alternate}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+    @keyframes pulse{to{opacity:.35;transform:translateY(-3px)}}
+    .composer-area{padding:12px 22px 22px;background:linear-gradient(transparent,var(--bg) 18%)}
+    .composer{max-width:820px;margin:0 auto;background:#fff;border:1px solid #e3e5ee;border-radius:17px;box-shadow:var(--shadow);padding:12px 13px 10px;transition:.2s}
+    .composer:focus-within{border-color:#c4bfff;box-shadow:0 12px 35px #6558e815}
+    textarea{display:block;width:100%;resize:none;border:0;outline:0;background:transparent;color:var(--text);font-size:14px;line-height:1.6;min-height:48px;max-height:180px;padding:5px 7px}
+    textarea::placeholder{color:#a2a7b5}
+    .composer-bottom{display:flex;align-items:center;justify-content:space-between;padding:5px 2px 0}
+    .composer-tools{display:flex;align-items:center;gap:7px}
+    .tool-btn{border:0;background:transparent;color:#9298a9;padding:7px 8px;border-radius:8px;font-size:12px;display:flex;align-items:center;gap:6px}
+    .tool-btn:hover{background:#f5f4ff;color:var(--accent)}
+    .send-btn{width:36px;height:36px;border:0;border-radius:11px;background:var(--accent);color:#fff;font-size:17px;display:grid;place-items:center}
+    .send-btn:hover{background:#5549d7}.send-btn:disabled{opacity:.45;cursor:not-allowed}
+    .disclaimer{text-align:center;font-size:10px;color:#a1a6b4;margin-top:10px}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#25283a;color:white;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:5}
+    .toast.show{opacity:1}
+    @media(max-width:760px){
+      .app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:5;inset:0 auto 0 0;width:275px;transform:translateX(-105%);transition:.25s;box-shadow:var(--shadow)}
+      .sidebar.open{transform:translateX(0)}.mobile-menu{display:block}.topbar{height:62px;padding:0 15px}.chat-scroll{padding:28px 15px 15px}
+      .welcome h1{font-size:25px}.suggestions{grid-template-columns:1fr}.composer-area{padding:8px 12px 14px}.model-select{max-width:135px}
+      .tool-btn span{display:none}.bubble{font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="logo">N</div><div><div class="brand-name">NaraAI</div><div class="brand-sub">A little intelligence, a lot of possibility</div></div></div>
+      <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+      <div class="side-label">RECENT CHATS</div>
+      <div class="history" id="history">
+        <div class="history-item active">Welcome to NaraAI</div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="profile"><div class="avatar">U</div><div><div class="profile-name">Your account</div><div class="profile-plan">Personal workspace</div></div></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+          <div><div class="page-title">New conversation</div><div class="status"><span class="dot"></span> Ready to help</div></div>
+        </div>
+        <div class="top-actions">
+          <select class="model-select" id="modelSelect" aria-label="Model">
+            <option value="auto">Auto model</option>
+            <option value="default">Default assistant</option>
+          </select>
+          <button class="icon-btn" id="clearBtn" title="Clear conversation" aria-label="Clear conversation">⌫</button>
+        </div>
+      </header>
+
+      <section class="chat-scroll" id="chatScroll">
+        <div class="chat-wrap">
+          <div class="welcome" id="welcome">
+            <div class="welcome-mark">✳</div>
+            <h1>What can I help you with?</h1>
+            <p>Ask anything, explore an idea, or get help with your next big project. Your AI workspace starts here.</p>
+            <div class="suggestions">
+              <button class="suggestion" data-prompt="Explain a difficult topic in simple words."><span class="suggestion-icon">✦</span><span><b>Learn something new</b>Explain a difficult topic in simple words.</span></button>
+              <button class="suggestion" data-prompt="Help me write a professional email."><span class="suggestion-icon">✎</span><span><b>Write something</b>Draft an email, post, or creative idea.</span></button>
+              <button class="suggestion" data-prompt="Give me ideas for a creative project."><span class="suggestion-icon">◇</span><span><b>Brainstorm ideas</b>Turn a rough thought into a clear plan.</span></button>
+              <button class="suggestion" data-prompt="Help me understand and fix this code."><span class="suggestion-icon">⌘</span><span><b>Code with me</b>Understand code and solve a problem.</span></button>
+            </div>
+          </div>
+          <div class="messages" id="messages"></div>
+        </div>
+      </section>
+
+      <div class="composer-area">
+        <div class="composer">
+          <textarea id="prompt" rows="1" placeholder="Message NaraAI..." aria-label="Message NaraAI"></textarea>
+          <div class="composer-bottom">
+            <div class="composer-tools">
+              <button class="tool-btn" id="attachBtn" title="File upload is not connected"><span>＋</span><span>Attach</span></button>
+              <button class="tool-btn" id="webBtn" title="Web search is not connected"><span>◎</span><span>Web search</span></button>
+            </div>
+            <button class="send-btn" id="sendBtn" aria-label="Send message">↑</button>
+          </div>
+        </div>
+        <div class="disclaimer">NaraAI can make mistakes. Check important information.</div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /*
+      FRONTEND DEMO:
+      This page is ready to publish as a static GitHub Pages site.
+      To connect a real AI, deploy a secure backend and set CHAT_API_URL below.
+      The backend should accept POST { messages: [{role, content}, ...] }
+      and return { choices: [{ message: { content: "..." } }] }.
+      Never put your NaraRouter API key in this HTML file.
+    */
+    const CHAT_API_URL = ""; // Example: "https://your-backend.example.com/api/chat"
+
+    const promptBox = document.getElementById("prompt");
+    const messagesEl = document.getElementById("messages");
+    const welcome = document.getElementById("welcome");
+    const sendBtn = document.getElementById("sendBtn");
+    const chatScroll = document.getElementById("chatScroll");
+    const historyEl = document.getElementById("history");
+    const toastEl = document.getElementById("toast");
+    let conversation = [];
+
+    function toast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+    function scrollBottom() { chatScroll.scrollTop = chatScroll.scrollHeight; }
+    function addMessage(role, content, extraClass = "") {
+      welcome.style.display = "none";
+      const row = document.createElement("div");
+      row.className = `message ${role} ${extraClass}`;
+      const avatar = document.createElement("div");
+      avatar.className = "message-avatar";
+      avatar.textContent = role === "assistant" ? "N" : "U";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = content;
+      row.append(avatar, bubble);
+      messagesEl.appendChild(row);
+      scrollBottom();
+      return { row, bubble };
+    }
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      sendBtn.textContent = busy ? "…" : "↑";
+    }
+    async function sendMessage(text) {
+      const value = (text || promptBox.value).trim();
+      if (!value || sendBtn.disabled) return;
+      promptBox.value = "";
+      promptBox.style.height = "auto";
+      conversation.push({ role: "user", content: value });
+      addMessage("user", value);
+      setBusy(true);
+
+      if (!CHAT_API_URL) {
+        const reply = "Your NaraAI interface is working! To receive real AI answers, connect a secure backend to this page. Keep your NaraRouter API key on the server — never in this HTML file.";
+        addMessage("assistant", reply);
+        conversation.push({ role: "assistant", content: reply });
+        setBusy(false);
+        return;
+      }
+
+      const typing = addMessage("assistant", "");
+      typing.bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+      try {
+        const response = await fetch(CHAT_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: conversation })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+        const reply = data.choices?.[0]?.message?.content || data.reply || "The AI returned an empty response.";
+        typing.bubble.textContent = reply;
+        conversation.push({ role: "assistant", content: reply });
+      } catch (error) {
+        typing.bubble.textContent = `Connection error: ${error.message}`;
+      } finally {
+        setBusy(false);
+        scrollBottom();
+      }
+    }
+    function newChat() {
+      conversation = [];
+      messagesEl.innerHTML = "";
+      welcome.style.display = "";
+      document.querySelector(".page-title").textContent = "New conversation";
+      document.querySelectorAll(".history-item").forEach(item => item.classList.remove("active"));
+      const item = document.createElement("div");
+      item.className = "history-item active";
+      item.textContent = "New conversation";
+      historyEl.prepend(item);
+      document.getElementById("sidebar").classList.remove("open");
+      promptBox.focus();
+    }
+    sendBtn.addEventListener("click", () => sendMessage());
+    promptBox.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+    promptBox.addEventListener("input", () => {
+      promptBox.style.height = "auto";
+      promptBox.style.height = Math.min(promptBox.scrollHeight, 180) + "px";
+    });
+    document.getElementById("newChat").addEventListener("click", newChat);
+    document.getElementById("clearBtn").addEventListener("click", newChat);
+    document.getElementById("menuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+    document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => sendMessage(button.dataset.prompt)));
+    document.getElementById("attachBtn").addEventListener("click", () => toast("File upload will be added in a later step."));
+    document.getElementById("webBtn").addEventListener("click", () => toast("Web search will be added in a later step."));
+  </script>
+</body>
+</html>
